@@ -1,0 +1,30 @@
+/RUN/ROPS_RUN/3/
+585.000
+/STOP
+0.0                 0.0                 0.0                 1         1         0
+/MON/ON
+/PRINT/-500/55
+/VERS/2026
+/DT/NODA/CST/0
+0.9000              0.000950            0.0
+/ADYREL
+572.000
+/TFILE/0
+0.5000
+/H3D/DT
+0.0000              5.0000
+/H3D/ELEM/EPSP
+/H3D/ELEM/VONM
+/H3D/NODA/DMASS
+/H3D/NODA/VEL
+/H3D/SHELL/EPSP/NPT=LOWER
+/H3D/SHELL/EPSP/NPT=UPPER
+/H3D/SHELL/TENS/STRESS/NPT=LOWER
+/H3D/SHELL/TENS/STRESS/NPT=UPPER
+## Step 3 (Long): delete Long follower springs and guide Long plate longitudinally
+/BCS/ROT/XYZ
+480834
+/BCS/TRA/YZ
+480834
+/DEL/SPRING/1
+416645 416646

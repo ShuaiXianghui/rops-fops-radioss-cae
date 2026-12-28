@@ -1,0 +1,49 @@
+# ==============================================================================
+# Strict Allowlist .gitignore for Public ROPS / FOPS Radioss CAE Toolkit
+#
+# Prevents confidential cab models, CAD/HyperMesh files, standard/test PDFs,
+# project reports, and large Radioss solver outputs from ever being committed.
+# ==============================================================================
+
+# Ignore everything in the workspace root by default
+/*
+
+# Explicitly track ONLY public portable skill, rules, templates, and generic tools
+!.gitignore
+!README.md
+!AGENTS.md
+!.agents/
+!scripts_hm/
+!templates/
+!tools/
+
+# Exclude caches, temporary files, and stray CAD/CAE/office/binary artifacts anywhere
+**/__pycache__/
+*.py[cod]
+*.bak
+*.tmp
+*.log
+*.pdf
+*.hm
+*.stp
+*.step
+*.x_t
+*.igs
+*.h3d
+*.mvw
+*.rst
+*.out
+*.sta
+*.sty
+*T01
+*A[0-9][0-9][0-9]
+*.xlsx
+*.xls
+*.docx
+*.doc
+*.pptx
+*.jpg
+*.jpeg
+*.png
+.DS_Store
+Thumbs.db

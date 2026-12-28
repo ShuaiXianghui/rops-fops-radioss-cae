@@ -1,0 +1,22 @@
+/RUN/FOPS_RUN/1/
+50.000
+/STOP
+0.0                 0.0                 0.0                 1         1         0
+/MON/ON
+/PRINT/-500/55
+/VERS/2026
+## FOPS explicit drop impact: NEVER enable /ADYREL or /DYREL!
+/DT/NODA/CST/0
+0.9000              0.000800            0.0
+/TFILE/0
+0.1000
+/H3D/DT
+0.0000              0.5000
+/H3D/ELEM/EPSP
+/H3D/ELEM/VONM
+/H3D/NODA/DMASS
+/H3D/NODA/VEL
+/H3D/SHELL/EPSP/NPT=LOWER
+/H3D/SHELL/EPSP/NPT=UPPER
+/H3D/SHELL/TENS/STRESS/NPT=LOWER
+/H3D/SHELL/TENS/STRESS/NPT=UPPER

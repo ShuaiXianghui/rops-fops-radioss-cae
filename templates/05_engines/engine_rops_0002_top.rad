@@ -1,0 +1,30 @@
+/RUN/ROPS_RUN/2/
+465.000
+/STOP
+0.0                 0.0                 0.0                 1         1         0
+/MON/ON
+/PRINT/-500/55
+/VERS/2026
+/DT/NODA/CST/0
+0.9000              0.000950            0.0
+/ADYREL
+447.000
+/TFILE/0
+0.5000
+/H3D/DT
+0.0000              5.0000
+/H3D/ELEM/EPSP
+/H3D/ELEM/VONM
+/H3D/NODA/DMASS
+/H3D/NODA/VEL
+/H3D/SHELL/EPSP/NPT=LOWER
+/H3D/SHELL/EPSP/NPT=UPPER
+/H3D/SHELL/TENS/STRESS/NPT=LOWER
+/H3D/SHELL/TENS/STRESS/NPT=UPPER
+## Step 2 (Top): delete Top follower springs and guide Top plate vertically
+/BCS/ROT/XYZ
+480833 480834
+/BCS/TRA/XZ
+480833
+/DEL/SPRING/1
+416643 416644

@@ -1,0 +1,72 @@
+{
+  "project_name": "Sample_Cab_13t7",
+  "machine_mass_kg": 13700.0,
+  "machine_category": "wheeled_earthmoving",
+  "radioss_version": 2026,
+  "rops": {
+    "run_name": "SAMPLE_ROPS",
+    "dt_target_ms": 0.00095,
+    "tfile_dt_ms": 0.5,
+    "h3d_dt_ms": 5.0,
+    "side_max_disp_mm": 320.0,
+    "emit_type7_contacts": false,
+    "directions": {
+      "side_dir": "Z",
+      "side_sign": -1.0,
+      "side_guide_tra": "110",
+      "top_dir": "Y",
+      "top_sign": -1.0,
+      "long_dir": "X",
+      "long_sign": -1.0
+    },
+    "timing_ms": {
+      "step1_load_peak": 215.0,
+      "step1_unload_end": 260.0,
+      "step1_adyrel": 262.0,
+      "step1_end": 285.0,
+      "step2_load_start": 295.0,
+      "step2_load_peak": 395.0,
+      "step2_hold_end": 420.0,
+      "step2_unload_end": 445.0,
+      "step2_adyrel": 447.0,
+      "step2_end": 465.0,
+      "step3_load_start": 470.0,
+      "step3_load_peak": 540.0,
+      "step3_hold_end": 555.0,
+      "step3_unload_end": 570.0,
+      "step3_adyrel": 572.0,
+      "step3_end": 585.0
+    },
+    "ids": {
+      "side_rbody_id": 416640,
+      "side_master_node": 480832,
+      "top_master_node": 480833,
+      "long_master_node": 480834,
+      "side_contact_id": 199,
+      "top_contact_id": 200,
+      "long_contact_id": 201,
+      "top_follower_springs": [416643, 416644],
+      "long_follower_springs": [416645, 416646]
+    }
+  },
+  "fops": {
+    "level": 2,
+    "hammer_mass_kg": 227.0,
+    "t_end_ms": 50.0,
+    "dt_target_ms": 0.00080,
+    "tfile_dt_ms": 0.10,
+    "h3d_dt_ms": 0.50,
+    "cases": [
+      {
+        "folder": "fops_pos1",
+        "run_name": "SAMPLE_FOPS_Pos1",
+        "hammer_inc": "03_fops_pos1_hammer_loads.inc"
+      },
+      {
+        "folder": "fops_pos2",
+        "run_name": "SAMPLE_FOPS_Pos2",
+        "hammer_inc": "03_fops_pos2_hammer_loads.inc"
+      }
+    ]
+  }
+}

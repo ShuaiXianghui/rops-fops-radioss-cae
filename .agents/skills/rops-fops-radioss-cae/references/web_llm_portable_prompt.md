@@ -39,5 +39,11 @@
 11. 【ROPS 三向阻尼随动弹簧】/PROP/SPR_BEAM/16 设 K1=K2=K3=0.01 kN/mm、C1=C2=C3=0.03 kN·ms/mm，彻底消除垂向压板在侧推时的左右晃动与偏心。
 12. 【ROPS 4-Sensor + 全车自接触 + 585 ms 调度】side1 必须用 /INTER/TYPE7（禁 TYPE24）绑定 sens_ID=4 + Fpenmax=0.80，由 RBODY/1（力）AND WORK/2（功）-> AND/3 -> NOT/4 控制；加全车自接触；总时长 585 ms（285/465/585 ms，/ADYREL 262/447/572 ms，H3D/DT=5.0 ms）；FOPS 50 ms（H3D/DT=0.5 ms，TFILE=0.1 ms）。
 13. 【交付前强制三道闸门】① 静态卡片体检（单位、Ismstr=4、Spotflag=27、TYPE7 dtmin 列对齐、FOPS 无 ADYREL）；② Radioss Starter 0 Error（且主接触 0 初始穿透、质量精确 227.000 kg、hmbatch 0 Error）；③ 2–5 ms Engine 冒烟试算（0 删除节点、IE 正常上升、DM/M 按驾驶室净重核查：FOPS CST=0.00080 ms <0.5%，ROPS CST=0.00095 ms <2%）。
-14. 【后处理正确判读】Radioss T01 中 /TH/INTER 与 /TH/RBODY 存的是冲量 ∫F dt，必须对时间求导 d(IMP)/dt 还原瞬时力 (kN)；判裂只看 BIQUAD 单元删除与三轴度（不要拿 UTS 460 MPa 直接判外推应力）；核对负 ERR 时需扣除未计入 I-ENERGY 的摩擦耗散 CE_FRIC。
+14. 【后处理正确判读】Radioss T01 中 /TH/INTER 与 /TH/RBODY 存的是冲量 ∫F dt，必须对时间求导 d(IMP)/dt 还原瞬时力 (kN)；判裂只看 BIQUAD 单元删除与三轴度（不要拿 UTS 460 MPa 直接判外推应力）；核对负 ERR 时需扣除未计入 I-ENERGY 的摩擦耗散 CE_FRIC（重启步 T02/T03 须按本步起点增量计算能量平衡）。
+
+【四、后处理、三维 DLV 间隙核查与正式报告规范】
+1. HyperView 2026.1 批量脚本：启动时不加 -b（CaptureScreen 需要图形上下文），末尾写完成标志文件并轮询杀进程防挂起；每个算例使用唯一句柄后缀并在 RemoveAllModels 前 ReleaseHandle；必须核实驾驶室真实竖直轴（+Y 或 +Z），用正交 4×4 SetViewMatrix（列为 [r, u, f]）且关闭透视；正确 API 为 win GetViewControlHandle、mdl GetQueryCtrlHandle、SelectionSet Subtract；用 cnt SetSelectionSet 排除 DLV/压板/落锤获取车身独立云图范围，切换物理量后 SetEnableState false→true 并连续两次 Draw 刷新图例。
+2. 精确三维封闭 DLV 间隙/侵入核查：严禁仅凭二维投影主观判定“未侵入”。使用 QueryCtrl 导出变形全节点坐标（node.id node.coords），验证 DLV 为闭合流形（所有边 valence=2），用立体角法（|Ω|>6.0）+ 点到三角面精确距离计算有符号净距（负=侵入）；必须同时核查 t=0 静态装配基线（剔除底板横梁静态重叠）、峰值及相邻帧（t_peak±0.5 ms）、回弹结束帧（t_end）、FOPS 落锤净距以及法向投影半板厚 t/2·|n·d̂|（区分平行板件与立置扁钢下缘节点）。任何动态瞬间 sd<0（哪怕 -0.4~-0.7 mm 擦边）必须如实判为临界轻微侵入并提出 ≥15 mm 裕度优化建议，严禁美化为通过。
+3. 工程曲线与对比图：300 DPI、微软雅黑/黑体中文、axes.unicode_minus=False；双轴图图例置于坐标轴下方（bbox_to_anchor）防遮挡；明确区分“相对本步起点位移 ΔD”与“总位移 D”；HyperView 截图保留图例与坐标轴做白边紧凑裁剪后拼为等比例并排/2×2 对比图（A 改前 | B 改后）。
+4. 正式 Word/PDF 报告：基于公司模板副本（shutil.copy2）原位编辑，完整保留公章、页眉受控号、分节符 sectPr、页脚页码域、样式和签字栏；表头重复 tblHeader、行禁跨页 cantSplit、关键表与结论章合理分页避免断表和孤立标题；双 COM 自动适配（Word.Application 优先、回退 KWPS.Application）更新目录页码及全篇域并导出 PDF，交付前必须逐页视觉检查 PDF（封面、公章、目录页码一致、无 XXXX/20xx 占位符、无断表、云图端正、签字栏齐全），并明确提醒人工补齐未确认委托号/样品编号/审核批准签字。
 ```

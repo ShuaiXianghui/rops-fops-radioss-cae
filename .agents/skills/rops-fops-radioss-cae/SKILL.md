@@ -8,7 +8,9 @@ description: >-
   loads, set up or clean a Radioss cab deck, configure seam welds/BIQUAD/contacts/
   follower springs/4-Sensor stop chains, generate a pure-Hex8 227 kg ISO 3449
   hammer, audit Radioss Starter/Engine logs, parse binary T01 force-displacement
-  energy curves, or debug ROPS/FOPS solver failures.
+  energy curves, automate HyperView 2026.1 contour capture and exact 3D
+  watertight DLV clearance checks, plot engineering comparison charts, or build
+  template-preserving official Word/PDF reports.
 ---
 
 # ROPS & FOPS Explicit CAE Workflow (Altair Radioss)
@@ -16,7 +18,8 @@ description: >-
 Use this skill to take a cab mesh from HyperMesh export to a Starter-, `hmbatch`-,
 and smoke-test-verified Altair Radioss deck covering both **ROPS 3-step continuous
 crush (`GB/T 17922-2014 / ISO 3471:2008`)** and **FOPS Level I / II drop impact
-(`GB/T 17771-2010 / ISO 3449:2005`)**.
+(`GB/T 17771-2010 / ISO 3449:2005`)**, plus **HyperView 2026.1 post-processing,
+exact 3D DLV clearance verification, and official Word/PDF reporting**.
 
 ## Unit System & Non-Negotiable Iron Rules
 
@@ -84,10 +87,23 @@ Read these iron rules before touching any `.rad`/`.inc` file:
      overrides via `--part-prop-override PID:PROPID` in the cleaning pipeline and
      assemble modular `#include` directories (`common/`, `run_fops_pos1/`,
      `run_fops_pos2/`, `run_rops/`).
+8. **Post-Processing & Reporting Integrity**:
+   - Verify true cab up-axis (`+Y` vs `+Z`) and use orthonormal orthographic
+     `SetViewMatrix` in HyperView 2026.1; exclude DLV/hammer/rig plates via
+     `cnt SetSelectionSet` for cab-only contours; use sentinel-flag exit to avoid
+     `hw.exe` hang.
+   - Measure DLV clearance via **exact 3D watertight signed distance** (checking
+     `t = 0` static baseline, `t_peak ± 0.5 ms`, rebound `t_end`, and
+     normal-projected `t/2` skin distance) — NEVER claim PASS when `sd < 0`
+     (even `-0.4~-0.7 mm` dynamic grazing must be flagged as marginal/minor
+     intrusion).
+   - Build official reports by copying the user's `.docx` template in place
+     (preserving seals, headers, `sectPr`, TOC/page fields, signature table),
+     update TOC & export PDF via Word/WPS COM, and visually inspect every PDF page.
 
 ---
 
-## Standard 6-Step Execution Procedure
+## Standard 7-Step Execution Procedure
 
 ### Step 1: Collect Inputs & Compute Standard Targets
 Confirm with the user:
@@ -138,17 +154,36 @@ Exact 100-column card layouts: [radioss_card_cheatsheet.md](./references/radioss
 3. **2–5 ms Engine Smoke Test** (in a scratch copy):
    Confirm hammer strikes roof cleanly (`t ≈ 1.0 ms` at `10 mm` gap), **`0` deleted nodes**, `HE/IE < 2%`, friction-adjusted `|ERR| < 2%`, and `DM/M` checked against **cab net structural mass** (excluding rigid hammer/plates).
 
-### Step 6: Post-Processing & Certification Check
+### Step 6: T01 Curves, HyperView 2026.1 Post-Processing & Exact 3D DLV Clearance
 ```bash
 python scripts/radioss_audit.py --check-out sim_setup/run_rops --mode rops --net-mass 650
 python scripts/parse_t01.py sim_setup/run_rops/<name>T01 \
-    --rops-energy --axis Z --node 480832 --inter 199 \
+    --check-energy-balance --rops-energy --axis Z --node 480832 --inter 199 \
     --target-force 87.542 --target-energy 18527.24 --csv rops_curves.csv
-python scripts/parse_t01.py sim_setup/run_fops_pos2/<name>T01 --csv fops_pos2_curves.csv
+python scripts/hv_postprocess.py gen-tcl --config postprocess_config.json --out post/hv_batch.tcl
+python scripts/hv_postprocess.py run-hv --tcl post/hv_batch.tcl --flag post/HV_ALL_DONE.flag \
+    --hw-exe "<Altair>/hwdesktop/hw/bin/win64/hw.exe" \
+    --clientconfig "<Altair>/hwdesktop/hwpost.dat"
+python scripts/dlv_clearance_3d.py --cab-rad sim_setup/common/01_cab_mesh_welds_clean.inc \
+    --mat-prop sim_setup/common/02_mat_prop_rops.inc \
+    --hammer-inc sim_setup/run_fops_pos1/03_fops_pos1_hammer_loads.inc \
+    --up-axis Y --upper-cut -1200 --roof-cut -250 \
+    --coords-dir post/scratch_coords --hv-raw post/hv_metrics_raw.txt --out post/hv_metrics.json
 ```
 Pass/fail criteria:
-- **ROPS (`GB/T 17922 / ISO 3471`)**: Side `-Z` reaches `F_side` AND `U_side`; Top `-Y` holds `F_vert`; Long `-X` holds `F_long`; **zero intrusion into DLV** throughout all 3 sequential steps (DLV allowed ≤ 15° rotation about SIP laterally/longitudinally).
-- **FOPS (`GB/T 17771 / ISO 3449`)**: No punch-through of roof structure; **zero intrusion into DLV** during impact or rebound.
+- **ROPS (`GB/T 17922 / ISO 3471`)**: Side `-Z` reaches `F_side` AND `U_side`; Top `-Y` holds `F_vert`; Long `-X` holds `F_long`; **zero intrusion into DLV** (`sd >= 0` across all 3 steps, checking `t/2` skin distance).
+- **FOPS (`GB/T 17771 / ISO 3449`)**: No punch-through of roof structure; hammer caught & rebounded; **zero intrusion into DLV** during dynamic peak AND rebound (flag any `sd < 0` grazing honestly as marginal/minor intrusion).
+
+### Step 7: Official Word (`.docx`) / PDF Report & Page-by-Page Visual QA
+1. Plot `300 DPI` engineering curves (`matplotlib`, external legend on dual-axis plots, exact `ΔD` vs total `D` labels) and trimmed side-by-side / 2×2 HyperView comparison panels (`PIL`).
+2. Copy the corporate `.docx` template verbatim (`shutil.copy2`) — keep seals, header control codes, `Sec 0 -> Sec 1` `w:sectPr`, footer page fields, styles, and signature table; populate verified `.out`/`T01`/`hv_metrics.json` tables (`tblHeader`, `cantSplit`, fixed widths, no split tables) and sequential figures.
+3. Update TOC/fields and export PDF (auto-detects `Word.Application` → fallback `KWPS.Application`):
+   ```bash
+   python scripts/hv_postprocess.py export-pdf report/FINAL_REPORT.docx
+   ```
+4. Visually inspect **every page** of the exported PDF: cover/seal, TOC page numbers vs headings, zero leftover placeholders (`XXXX`, `20xx`), zero split/orphaned tables, upright crisp figures, and cohesive final page with conclusion + signature table.
+
+Full post-processing & reporting guide: [references/postprocessing_and_reporting.md](./references/postprocessing_and_reporting.md).
 
 ---
 
@@ -156,6 +191,7 @@ Pass/fail criteria:
 
 - **Standard parameters & formulas**: [references/iso3471_iso3449_parameters.md](./references/iso3471_iso3449_parameters.md)
 - **Verified 100-column Radioss cards**: [references/radioss_card_cheatsheet.md](./references/radioss_card_cheatsheet.md)
-- **16 pitfalls, error codes & HM 2026.1 tips**: [references/pitfalls_and_diagnostics.md](./references/pitfalls_and_diagnostics.md)
+- **22 pitfalls, error codes & HM/HV 2026.1 tips**: [references/pitfalls_and_diagnostics.md](./references/pitfalls_and_diagnostics.md)
+- **HyperView 2026.1, 3D DLV & Word/PDF reporting**: [references/postprocessing_and_reporting.md](./references/postprocessing_and_reporting.md)
 - **Standalone prompt pack for Web LLMs**: [references/web_llm_portable_prompt.md](./references/web_llm_portable_prompt.md)
-- **Bundled pure-Python CLI scripts**: `./scripts/` (`standards_calc.py`, `gen_fops_hammer_hex.py`, `clean_cab_radioss.py`, `gen_rops_fops_deck.py`, `radioss_audit.py`, `parse_t01.py`)
+- **Bundled Python CLI scripts**: `./scripts/` (`standards_calc.py`, `gen_fops_hammer_hex.py`, `clean_cab_radioss.py`, `gen_rops_fops_deck.py`, `radioss_audit.py`, `parse_t01.py`, `hv_postprocess.py`, `dlv_clearance_3d.py`)

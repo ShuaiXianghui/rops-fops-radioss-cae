@@ -205,10 +205,15 @@ def print_summary(parsed: Dict, check_balance: bool = False) -> None:
         print(f"  Energy       : KE0={ke0:.1f} J | IE_max={ie_max:.1f} J (@ {ie_t:.2f} ms) | IE_end={g['IE'][-1]:.1f} J")
         print(f"                 HE_max={he_max:.1f} J ({he_max/ie_max*100 if ie_max else 0:.2f}% IE) | CE_end={ce_end:.1f} J | CE_FRIC={ce_fric:.1f} J | EXT_end={ext_end:.1f} J")
         if check_balance:
-            e0 = g["IE"][0] + g["KE"][0]
-            e_ref = max(abs(e0), abs(g["IE"][-1]), abs(ext_end), 1.0)
-            err_adj = ((g["IE"][-1] + g["KE"][-1] + ce_fric - e0 - ext_end) / e_ref) * 100.0
-            print(f"  Balance Check: CE_FRIC-adjusted end error = {err_adj:+.2f}% | CE_NORM_end = {g['CE_NORM'][-1] if 'CE_NORM' in g else 0.0:.2f} J")
+            ie0 = g["IE"][0]
+            ke0 = g["KE"][0]
+            ce_f0 = g["CE_FRIC"][0] if "CE_FRIC" in g else 0.0
+            ext0 = g["EXT_WORK"][0] if "EXT_WORK" in g else 0.0
+            d_sys = (g["IE"][-1] - ie0) + (g["KE"][-1] - ke0) + (ce_fric - ce_f0)
+            d_ext = ext_end - ext0
+            e_ref = max(abs(g["IE"][-1]), abs(ie0 + ke0), abs(d_ext), 1.0)
+            err_adj = ((d_sys - d_ext) / e_ref) * 100.0
+            print(f"  Balance Check: CE_FRIC-adjusted step error = {err_adj:+.2f}% | CE_NORM_end = {g['CE_NORM'][-1] if 'CE_NORM' in g else 0.0:.2f} J")
 
     print("-" * 74)
     for grp in parsed["groups"]:

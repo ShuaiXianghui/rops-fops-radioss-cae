@@ -1,0 +1,43 @@
+{
+  "report_dir": "sim_setup/postprocess",
+  "fig_dir": "sim_setup/postprocess/figures",
+  "coord_dir": "sim_setup/postprocess/scratch_coords",
+  "up_axis": "Y",
+  "dlv_part": 3785,
+  "dlv_color": "255 0 255",
+  "hammer_color": "235 140 20",
+  "rops_cases": [
+    {
+      "group": "postmod",
+      "h3d": "sim_setup/run_rops/SAMPLE_CAB_ROPS.h3d",
+      "rig_parts": [2468, 2472, 2481, 4031],
+      "capture_setup": true,
+      "steps": [
+        { "name": "s1", "frame": 23, "dlv_view": "front" },
+        { "name": "s2", "frame": 84, "dlv_view": "side" },
+        { "name": "s3", "frame": 110, "dlv_view": "side" }
+      ],
+      "exports": [
+        { "frame": 0, "file": "postmod_t0.csv" },
+        { "frame": 23, "file": "postmod_rops_s1_f23.csv" },
+        { "frame": 84, "file": "postmod_rops_s2_f84.csv" },
+        { "frame": 110, "file": "postmod_rops_s3_f110.csv" }
+      ]
+    }
+  ],
+  "fops_cases": [
+    {
+      "group": "postmod",
+      "pos": "pos1",
+      "h3d": "sim_setup/run_fops_pos1/SAMPLE_CAB_FOPS_Pos1.h3d",
+      "hammer_part": 9001,
+      "capture_setup": true,
+      "peak_frame": 42,
+      "exports": [
+        { "frame": 42, "file": "postmod_fops1_f42.csv" },
+        { "frame": 43, "file": "postmod_fops1_f43.csv" },
+        { "frame": 100, "file": "postmod_fops1_f100.csv" }
+      ]
+    }
+  ]
+}

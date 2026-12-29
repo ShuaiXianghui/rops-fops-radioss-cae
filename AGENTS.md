@@ -31,9 +31,13 @@ description: ROPS (GB/T 17922-2014 / ISO 3471:2008) & FOPS (GB/T 17771-2010 / IS
    - Add full-cab `TYPE7` self-contact, use optimized `585 ms` schedule (`285 / 465 / 585 ms`, `/ADYREL 262 / 447 / 572 ms`, `CST = 0.00095 ms`, `H3D/DT = 5.0 ms`).
 8. **Mandatory 3-Gate Verification Before Release**:
    - Every assembled deck MUST pass `tools/radioss_audit.py`, local **Radioss Starter (`0 ERROR(S)`)** (+ HyperMesh `hmbatch` `0 errors` when targeting GUI import), and a **2–5 ms Engine smoke test** confirming `0` deleted nodes, `|ERR|` adjusted for `CE_FRIC` `< 2%`, `HE/IE < 2%`, and `DM/M` checked against cab net structural mass (excluding rigid hammer/plates).
+9. **Post-Processing & Official Reporting Integrity**:
+   - Script HyperView 2026.1 with explicit orthonormal `+Y`/`+Z`-up `SetViewMatrix`, `SetPerspectiveMode false`, cab-only `cnt SetSelectionSet`, legend refresh (`SetEnableState false→true`), unique handle release, and sentinel-flag exit (`tools/hv_postprocess.py`).
+   - Verify DLV clearance via exact 3D watertight solid-angle signed distance (`tools/dlv_clearance_3d.py`) checking `t=0` static baseline, `t_peak ± 0.5 ms`, rebound `t_end`, and normal-projected `t/2` skin distance; never claim PASS when `sd < 0` (report dynamic grazing honestly as marginal/minor intrusion).
+   - Build official `.docx` reports strictly from a copy of the corporate template, update TOC/fields & export PDF via Word/WPS COM, and visually QA every PDF page before delivery.
 
 ## 3. Key Workspace Directories
 - `.agents/skills/rops-fops-radioss-cae/` — Self-contained portable Agent Skill (copy this single folder to migrate to another computer or AI tool)
-- `tools/` — Standalone Python CLI generators, cab cleaner, deck/log auditor, binary `T01` parser & ROPS work integrator, PowerShell batch runner
+- `tools/` — Standalone Python CLI generators, cab cleaner, deck/log auditor, binary `T01` parser & ROPS work integrator, HyperView 2026.1 batch/PDF helper, exact 3D DLV clearance checker, PowerShell batch runner
 - `scripts_hm/` — HyperMesh 2022–2026.1 Tcl GUI helpers (reader token `{#radioss\radiossblk}`)
 - `templates/` — Verified materials, properties, contacts, sensors/loads, engines, and pure-Hex8 227 kg ISO 3449 hammer

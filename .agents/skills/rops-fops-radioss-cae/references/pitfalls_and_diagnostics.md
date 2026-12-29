@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Sixteen High-Impact Pitfalls (Never Repeat These!)
+## 1. Twenty-Two High-Impact Pitfalls (Never Repeat These!)
 
 | # | Symptom / Failure | Root Cause | Verified Fix |
 | ---: | :--- | :--- | :--- |
@@ -24,6 +24,12 @@
 | 14 | **HyperGraph / `T01` force curve looks huge or monotonic** | Radioss `T01` stores **impulse** `∫ F dt` (kN·ms), NOT instantaneous force `F` (kN), in `/TH/INTER` and `/TH/RBODY`! | Differentiate `d(IMP)/dt` to get force in `kN` (`parse_t01.py` does this automatically, and `--rops-energy` integrates trapezoidal `∫ F du`). |
 | 15 | **Floating unwelded sub-parts or shifting mount hole centers** | Missed weld connector on a modified bracket/rib, or `RBE2`/poor `ICoG` on mounting hole spiders | Run structural graph connected-component audit (`clean_cab_radioss.py`: only DLV should be separate!) and use `/RBODY` with **`ICoG = 3`** for 4 cab mount holes. |
 | 16 | **HyperMesh 2026.1 (`hmbatch.exe`) fails on valid Radioss `.rad` import** | Mixing `/SET/GENERAL` with `/GRNOD`/`/SURF`, splitting `/MAT`+`/PROP` into a later include, or omitting `*templatefileset` in Tcl | Use **pure `/SET/GENERAL`**, consolidate all `/MAT`/`/FAIL`/`/PROP` in `02_mat_prop_*.inc`, and load `radioss2026.blk` via `*templatefileset` before `*feinputwithdata2`. |
+| 17 | **HyperView 2026.1 screenshots come out sideways / upside-down** | Default `iso` orientation assumes `+Z`-up while many cab CAD exports are **`+Y`-up** | Verify true up-axis and set explicit orthonormal row-major `vctrl SetViewMatrix` (`[r, u, f]` cols) + `SetPerspectiveMode false` via `hv_postprocess.py gen-tcl`. |
+| 18 | **HyperView `hw.exe` hangs forever at exit or fails `CaptureScreen` / Tcl API** | Using `-b` (no graphics context for `CaptureScreen`), omitting `ReleaseHandle` before `RemoveAllModels`, or calling `anim GetViewControlHandle` / `res GetQueryCtrlHandle` / `ss Remove` | Omit `-b`, write a sentinel flag file + poll & terminate PID cleanly, release handles with unique suffixes, and use **`win GetViewControlHandle`**, **`mdl GetQueryCtrlHandle`**, and **`ss Subtract`**. |
+| 19 | **Contour legend shows hammer displacement (`147 mm`) or stale previous `DataType` max** | Unscoped contour reads rigid hammer/plates, and HyperView caches legend range across `SetDataType` calls | Scope contour via **`cnt SetSelectionSet $eid_cab`** (excluding DLV/rig/hammer) and toggle `SetEnableState false → true` + `anim Draw; anim Draw` before reading `leg GetMax`. |
+| 20 | **2D side-view looks "OK" or `Minimum Distance` stalls (`~100 s/frame`) or trips on floor beam** | Perspective/Z-depth hides grazing contact (`-0.4~-0.7 mm` dynamic whip); HyperView `Minimum Distance` checks `2k×190k` pairs; floor cross-beam overlaps DLV footbox at `t=0` | Export deformed coords via `QueryCtrl WriteData` (~`1 s/frame`) and run `dlv_clearance_3d.py` checking `t=0` baseline, `upper_cab`, `t_peak ± 0.5 ms`, `t_end` rebound, and normal-projected `t/2` skin distance. |
+| 21 | **Restart `T02/T03` `--check-energy-balance` prints bogus `-90%` error** | Comparing end-of-step `EXT_WORK` / `CE_FRIC` against initial single-step `IE[0]+KE[0]` instead of step deltas (`E_end - E_0`) | Always use start-of-file deltas (`d_sys - d_ext`, fixed in `parse_t01.py --check-energy-balance`). |
+| 22 | **Official `.docx` loses seal/TOC or `Word.Application` COM fails (`-2146959355`)** | Rebuilding from blank `Document()`, deleting `Sec 0→1` `w:sectPr`, or assuming Microsoft Word is installed when only **WPS Writer** exists | Always copy the template in place (`shutil.copy2`), keep `sectPr` + signature table, use `tblHeader`/`cantSplit`/explicit page breaks, and auto-fallback `Word.Application → KWPS.Application` (`hv_postprocess.py export-pdf`) with `try/except` on `Quit()`. |
 
 ---
 

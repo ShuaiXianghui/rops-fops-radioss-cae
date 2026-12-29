@@ -12,7 +12,8 @@ All modeling rules, column alignments, and templates in this repository are veri
 2. **Ductile Steel Plasticity + BIQUAD Failure (FOPS vs ROPS Split)**: `/MAT/PLAS_JOHNS` + `/FAIL/BIQUAD` (`Q235 C4=0.48`, `Q355 C4=0.38`, `BS600 C4=0.25`, `BS700 C4=0.20`, `M_FLAG = 0`, `S_FLAG = 1`, **`P_THICKFAIL = 0.80`**, `FCT_IDEL = 1010`, `EL_REF = 5.0 mm`) with **strain-rate hardening ON for FOPS** (`c = 0.04/0.035/0.025/0.02`) and **`c = 0.0` for ROPS** quasi-static loading. Standardized QEPH shells (`Ishell = 24`, **`Ismstr = 4`**, `Ish3n = 2`, `N = 5`, `Ithick = 1`, `Iplas = 1`).
 3. **Pure-Hex8 Solid ISO 3449 Fig. 2b FOPS Hammer (`227.000 kg`)**: Conformal 5-block O-Grid solid mesh (`3,190` nodes, `2,772` Hex8 elements, exact `Isolid = 24` 1-point volume-calibrated density, `Mass/J` blank on `/RBODY` for true 3D rotational inertia), automatic sloped-roof footprint clearance scan (`10.0 mm` exact gap including shell `t/2`), gravity-compensated launch velocity, `50.0 ms` explicit impact with **NO `/ADYREL`**.
 4. **Upgraded ROPS 3-Step Continuous Rig**: 3-axis damped weak follower springs (`K1=K2=K3 = 0.01 kN/mm`, `C1=C2=C3 = 0.03 kN·ms/mm`) curing top-plate lateral swing, `/INTER/TYPE7` on `side1` with `sens_ID = 4` + `Fpenmax = 0.80` (replacing `TYPE24`), full-cab `TYPE7` self-contact, 4-Sensor dual-criterion stop chain (`RBODY` Force AND `WORK` Energy → `AND` → `NOT`), and optimized `585 ms` schedule (`285 / 465 / 585 ms`, `/ADYREL 262 / 447 / 572 ms`, `H3D/DT = 5.0 ms`).
-5. **Strict HyperMesh 2026.1 Hygiene**: Pure **`/SET/GENERAL`** across all decks, consolidated `/MAT`/`/FAIL`/`/PROP` include, exact 100-column formatting on `/PROP/SHELL`, `/FAIL/BIQUAD`, `/INTER/TYPE2`, `/INTER/TYPE7` (20-char `dtmin`!), and `/RBODY` — plus a pure-Python big-endian binary `T01` parser that differentiates impulses `d(IMP)/dt` to force (`kN`) and integrates trapezoidal ROPS work `∫ F du` (`J`).
+5. **Strict HyperMesh 2026.1 Hygiene**: Pure **`/SET/GENERAL`** across all decks, consolidated `/MAT`/`/FAIL`/`/PROP` include, exact 100-column formatting on `/PROP/SHELL`, `/FAIL/BIQUAD`, `/INTER/TYPE2`, `/INTER/TYPE7` (20-char `dtmin`!), and `/RBODY` — plus a pure-Python big-endian binary `T01` parser that differentiates impulses `d(IMP)/dt` to force (`kN`), computes step-relative `CE_FRIC` balance on restarts (`T02`/`T03`), and integrates trapezoidal ROPS work `∫ F du` (`J`).
+6. **Automated HyperView 2026.1 Post-Processing, Exact 3D DLV Clearance & Reporting**: Parameterized HyperView Tcl generator/runner (orthonormal `+Y`/`+Z`-up orthographic views, cab-only contour range, legend refresh, unique handle cleanup, sentinel-flag exit), exact watertight solid-angle 3D signed-distance DLV checker with normal-projected `t/2` skin evaluation (`tools/dlv_clearance_3d.py`), and template-preserving Word/WPS COM TOC update + PDF export.
 
 ---
 
@@ -26,9 +27,10 @@ All modeling rules, column alignments, and templates in this repository are veri
 │   ├── references/
 │   │   ├── iso3471_iso3449_parameters.md          # GB/T 17922 / ISO 3471 & GB/T 17771 / ISO 3449 tables
 │   │   ├── radioss_card_cheatsheet.md             # Verified 100-column Radioss 2022–2026.1 cards
-│   │   ├── pitfalls_and_diagnostics.md            # 16 real-world pitfalls & Radioss error lookup
+│   │   ├── pitfalls_and_diagnostics.md            # 22 real-world pitfalls & Radioss/HV error lookup
+│   │   ├── postprocessing_and_reporting.md        # HyperView 2026.1, 3D DLV & Word/PDF report guide
 │   │   └── web_llm_portable_prompt.md             # Copy-paste system prompt pack for Web LLMs
-│   └── scripts/                                   # 6 bundled standalone Python CLI utilities (synced with tools/)
+│   └── scripts/                                   # 8 bundled standalone Python CLI utilities (synced with tools/)
 ├── scripts_hm/                                    # HyperMesh 2022–2026.1 Tcl GUI helpers
 │   ├── hm_create_rops_fops_mat_prop.tcl           # One-click steel + BIQUAD + QEPH + weld/follower props
 │   ├── hm_import_fops_hammer.tcl                  # GUI importer for pure-Hex8 227 kg ISO 3449 hammer
@@ -47,7 +49,10 @@ All modeling rules, column alignments, and templates in this repository are veri
     ├── gen_rops_fops_deck.py                      # Modular ROPS/FOPS #include & Engine deck scaffolder
     ├── radioss_audit.py                           # Pure-stdlib pre-solve deck, Starter/Engine .out auditor
     ├── parse_t01.py                               # Binary T01 parser, CSV exporter, ROPS work integrator & CE_FRIC check
+    ├── hv_postprocess.py                          # HyperView 2026.1 Tcl generator, sentinel runner & Word/WPS PDF export
+    ├── dlv_clearance_3d.py                        # Exact 3D watertight solid-angle DLV signed-distance & t/2 skin checker
     ├── config_example.json                        # Generic sample vehicle configuration (13,700 kg)
+    ├── postprocess_config_example.json            # Generic HyperView batch post-processing config example
     └── run_batch.ps1                              # Starter-gated Windows Radioss batch runner
 ```
 
@@ -88,14 +93,31 @@ python tools/radioss_audit.py --check-out sim_setup/run_rops --mode rops --net-m
 
 # 6. Parse binary T01 curves, check CE_FRIC energy balance, and integrate ROPS side energy
 python tools/parse_t01.py sim_setup/run_rops/SAMPLE_ROPST01 \
-    --rops-energy --axis Z --node 480832 --inter 199 \
+    --check-energy-balance --rops-energy --axis Z --node 480832 --inter 199 \
     --target-force 87.542 --target-energy 18527.24 --csv curves.csv
+
+# 7. Generate & run HyperView 2026.1 batch capture + coordinate export
+python tools/hv_postprocess.py gen-tcl --config tools/postprocess_config_example.json --out post/hv_batch.tcl
+python tools/hv_postprocess.py run-hv --tcl post/hv_batch.tcl --flag post/HV_ALL_DONE.flag \
+    --hw-exe "C:\Program Files\Altair\2026.1\hwdesktop\hw\bin\win64\hw.exe" \
+    --clientconfig "C:\Program Files\Altair\2026.1\hwdesktop\hwpost.dat"
+
+# 8. Compute exact 3D watertight DLV signed distance (with t/2 shell-normal check)
+python tools/dlv_clearance_3d.py --cab-rad sim_setup/common/01_cab_mesh_welds_clean.inc \
+    --mat-prop sim_setup/common/02_mat_prop_rops.inc \
+    --hammer-inc sim_setup/run_fops_pos1/03_fops_pos1_hammer_loads.inc \
+    --up-axis Y --upper-cut -1200 --roof-cut -250 \
+    --coords-dir post/scratch_coords --hv-raw post/hv_metrics_raw.txt --out post/hv_metrics.json
+
+# 9. Update TOC/fields in template-based .docx report & export PDF via Word or WPS COM
+python tools/hv_postprocess.py export-pdf report/SAMPLE_REPORT.docx
 ```
 
 ---
 
 ## Requirements
 
-- **Python 3.9+** (100% Python standard library — zero external pip dependencies required)
-- **Altair HyperMesh 2022–2026.1** (optional, for `scripts_hm/*.tcl` and `hmbatch` checks)
+- **Python 3.9+** (core deck-building/audit/T01/Tcl tools use pure Python standard library — zero external pip dependencies)
+- **Optional post-processing & reporting packages**: `numpy` (`dlv_clearance_3d.py`), `matplotlib` & `pillow` (plots & panels), `python-docx` & `pywin32` (`.docx` & Word/WPS COM PDF export)
+- **Altair HyperMesh / HyperView 2022–2026.1** (optional, for `scripts_hm/*.tcl`, `hmbatch` checks, and `hv_postprocess.py run-hv`)
 - **Altair Radioss 2022–2026.1** (for solving generated `.rad` decks)
